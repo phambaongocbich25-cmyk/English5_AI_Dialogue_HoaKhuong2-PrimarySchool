@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>English AI Buddy - Hoa Khuong 2</title>
+    <style>
+        :root { --primary: #1565c0; --green: #2ecc71; --orange: #f39c12; --bg: #f4f7f9; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); margin: 0; padding: 10px; }
+        .container { max-width: 800px; margin: auto; background: #fff; padding: 25px; border-radius: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); }
+        .card { background: #fdfdfd; padding: 20px; border-radius: 20px; border: 1px solid #e3f2fd; margin-bottom: 15px; }
+        h1, h2 { text-align: center; color: var(--primary); margin: 5px 0; }
+        
+        .chat-box { min-height: 200px; background: #fff; border: 2px solid #edf2f7; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; margin-bottom: 15px; }
+        .ai-voice-msg { font-size: 22px; color: var(--primary); font-weight: bold; margin-bottom: 15px; }
+        .user-text-display { font-size: 18px; color: #666; font-style: italic; }
+
+        .btn-main { width: 100%; padding: 18px; border: none; border-radius: 50px; font-size: 20px; font-weight: bold; cursor: pointer; transition: 0.3s; margin-top: 10px; }
+        .btn-speak { background: var(--primary); color: white; box-shadow: 0 8px 20px rgba(21,101,192,0.3); }
+        .recording { background: #e74c3c !important; animation: pulse 1s infinite; }
+        
+        .word-good { color: var(--green); font-weight: bold; margin: 0 3px; }
+        .word-bad { color: var(--orange); font-weight: bold; text-decoration: underline; cursor: pointer; margin: 0 3px; }
+
+        .feedback-area { background: #fff8f0; padding: 15px; border-radius: 15px; border-left: 5px solid var(--orange); margin-top: 15px; display: none; }
+        
+        .certificate { display: none; margin-top: 40px; padding: 40px 20px; border: 15px double #d4af37; background: #fff; text-align: center; }
+        .cert-name { font-size: 36px; color: #1a237e; font-weight: bold; margin: 15px 0; display: block; }
+        .sign-area { display: flex; justify-content: space-around; margin-top: 50px; font-weight: bold; }
+
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(0.98); } 100% { transform: scale(1); } }
+        select, input { width: 100%; padding: 14px; border-radius: 12px; border: 2px solid #dee2e6; margin-top: 5px; box-sizing: border-box; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎤 English AI Buddy</h1>
+    <h2 style="font-size: 15px; font-weight: normal;">Hoa Khuong 2 Primary School</h2>
+
+    <div class="card" style="display:flex; gap:10px;">
+        <input id="stdName" placeholder="Student Name..." oninput="saveInfo()">
+        <input id="stdClass" placeholder="Class..." oninput="saveInfo()">
+    </div>
+
+    <div class="card">
+        <label><b>Practice Mode:</b></label>
+        <select id="modeSel" onchange="changeMode()">
+            <option value="std-ask">Học sinh hỏi - AI Alex trả lời (Smart Buddy)</option>
+            <option value="ai-ask">AI hỏi - Học sinh trả lời (20 Units)</option>
+        </select>
+    </div>
+
+    <div class="chat-box">
+        <div class="ai-voice-msg" id="aiMsg">Hi! I'm Alex from London. Ask me anything!</div>
+        <div class="user-text-display" id="userMsg">... (Waiting for your question)</div>
+    </div>
+
+    <button id="btnRec" class="btn-main btn-speak" onclick="startMic()">🎙 PRESS TO SPEAK</button>
+    
+    <div id="feedbackBox" class="feedback-area">
+        <b>Sửa lỗi phát âm (Bấm vào chữ màu cam để nghe):</b>
+        <div id="wordCorrection" style="font-size: 19px; line-height: 2; margin-top: 10px;"></div>
+        <div id="stars" style="font-size: 30px; text-align: center; margin-top: 10px;"></div>
+    </div>
+
+    <div class="certificate" id="cert">
+        <h2 style="color:#b8860b; font-size: 24px;">CERTIFICATE OF ENGLISH DIALOGUE COMPLETION</h2>
+        <p>This certificate is proudly presented to</p>
+        <div class="cert-name" id="cName">...</div>
+        <p id="cDetail" style="font-size: 18px;"></p>
+        <div style="font-size: 40px; margin: 15px;">⭐⭐⭐⭐⭐</div>
+        <p style="font-weight:bold; color:var(--green); font-size: 20px;">🌟 Keep practising English every day! 🌟</p>
+        <div class="sign-area">
+            <div>Mrs Tran Thi Kim Yen</div>
+            <div>Mrs Pham Thi Ngoc Bich</div>
+        </div>
+    </div>
+</div>
+
+<audio id="clap" src="https://www.soundjay.com/human/applause-8.mp3"></audio>
+
+<script>
+// DỮ LIỆU CÂU TRẢ LỜI THÔNG MINH CỦA ALEX (AI BUDDY)
+const alexBrain = {
+    "hello": "Hi there! I'm Alex. I'm so happy to talk to you today!",
+    "name": "My name is Alex. I'm from London, England. What's yours?",
+    "old": "I'm 11 years old. I'm in grade 5. How about you?",
+    "from": "I'm from the UK, but I'm living in an AI world right now! Where are you from?",
+    "how are you": "I'm fantastic! I just had a virtual cup of tea. How are you doing?",
+    "weather": "It's quite cool in London today, but I love sunny weather. How is the weather in Vietnam?",
+    "job": "I want to be an astronaut in the future! I want to visit the Moon. What would you like to be?",
+    "hobby": "I love playing football and reading comic books. Do you like sports?",
+    "tet": "I've heard about Tet! It's the Lunar New Year in Vietnam, right? I love banh chung!",
+    "food": "I love pizza and fish and chips. My favourite Vietnamese food is Pho!",
+    "address": "I live at 10 Downing Street in London. It's a very famous place!",
+    "school": "My school is very big. My favourite subject is English. What's your favourite subject?",
+    "character": "I love the story of the Fox and the Crow. The fox is so clever!",
+    "transport": "In London, I usually go by bus or the underground train. How do you go to school?",
+    "thank": "You're very welcome! You speak English very well."
+};
+
+let isRecording = false;
+const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+recognition.lang = 'en-US';
+
+function saveInfo() {
+    localStorage.setItem('name', document.getElementById('stdName').value);
+    localStorage.setItem('class', document.getElementById('stdClass').value);
+}
+
+window.onload = () => {
+    document.getElementById('stdName').value = localStorage.getItem('name') || "";
+    document.getElementById('stdClass').value = localStorage.getItem('class') || "";
+};
+
+function changeMode() {
+    document.getElementById('cert').style.display = 'none';
+    document.getElementById('feedbackBox').style.display = 'none';
+    if(document.getElementById('modeSel').value === 'std-ask') {
+        document.getElementById('aiMsg').innerText = "Hi! I'm Alex from London. Ask me anything!";
+    } else {
+        document.getElementById('aiMsg').innerText = "Ready for Unit 1? What is your name?";
+    }
+    speakAI(document.getElementById('aiMsg').innerText);
+}
+
+function startMic() {
+    if(isRecording) return;
+    recognition.start();
+    document.getElementById('btnRec').classList.add('recording');
+    document.getElementById('btnRec').innerText = "🛑 LISTENING...";
+    isRecording = true;
+}
+
+recognition.onresult = (e) => {
+    const said = e.results[0][0].transcript;
+    const confidence = e.results[0][0].confidence;
+    document.getElementById('userMsg').innerText = said;
+    
+    processAIResponse(said, confidence);
+};
+
+recognition.onend = () => {
+    isRecording = false;
+    document.getElementById('btnRec').classList.remove('recording');
+    document.getElementById('btnRec').innerText = "🎙 PRESS TO SPEAK";
+};
+
+function processAIResponse(said, conf) {
+    const mode = document.getElementById('modeSel').value;
+    let reply = "";
+
+    // CHẾ ĐỘ HỌC SINH HỎI
+    if(mode === 'std-ask') {
+        const lower = said.toLowerCase();
+        reply = "That's cool! Tell me more about that."; // Mặc định
+        
+        for (let key in alexBrain) {
+            if(lower.includes(key)) {
+                reply = alexBrain[key];
+                break;
+            }
+        }
+    } else {
+        // CHẾ ĐỘ AI HỎI (20 Unit - Đơn giản hóa ví dụ)
+        reply = "Excellent! Next question: Where do you live?";
+    }
+
+    document.getElementById('aiMsg').innerText = reply;
+    speakAI(reply);
+    showFeedback(said, conf);
+}
+
+function showFeedback(said, conf) {
+    document.getElementById('feedbackBox').style.display = 'block';
+    let html = "";
+    const words = said.split(" ");
+    
+    words.forEach(w => {
+        if(conf > 0.85) {
+            html += `<span class="word-good">${w}</span> `;
+        } else {
+            html += `<span class="word-bad" onclick="speakAI('${w}')">${w}</span> `;
+        }
+    });
+    
+    document.getElementById('wordCorrection').innerHTML = html;
+    document.getElementById('stars').innerText = "⭐⭐⭐⭐⭐";
+    document.getElementById('clap').play();
+    
+    // Hiện giấy khen sau mỗi lần hội thoại thành công
+    setTimeout(showCert, 2000);
+}
+
+function speakAI(txt) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'en-GB'; // Giọng Anh chuẩn Alex
+    u.rate = 0.9;
+    window.speechSynthesis.speak(u);
+}
+
+function showCert() {
+    const cert = document.getElementById('cert');
+    cert.style.display = 'block';
+    document.getElementById('cName').innerText = document.getElementById('stdName').value || "Student";
+    document.getElementById('cDetail').innerText = "Class: " + (document.getElementById('stdClass').value || "5") + " | Mode: " + document.getElementById('modeSel').options[document.getElementById('modeSel').selectedIndex].text;
+    cert.scrollIntoView({behavior: 'smooth'});
+}
+</script>
+</body>
+</html>
